@@ -18,21 +18,14 @@ async function getCountryList() {
 }
 
 async function getServers(inCountry, outCountry) {
-  const params = new URLSearchParams({
-    ...(inCountry && { EntryCountry: inCountry }),
-    ...(outCountry && { ExitCountry: outCountry }),
-  });
-
-  const urlParams = params.toString() ? "?" + params.toString() : "";
-
-  const url = `${baseUrl}${APIEndpointEnum.LOGICALS}${urlParams}`;
+  const url = "https://raw.githubusercontent.com/tn3w/ProtonVPN-IPs/master/protonvpn_logicals.json";
 
   const res = await fetch(url);
   if (!res.ok) {
     throw new Error("problem when fetching servers");
   }
   const data = await res.json();
-  return data.LogicalServers;
+  return data.LogicalServers.filter(server => server.EntryCountry === inCountry && server.ExitCountry === outCountry);
 }
 
 async function getCountryServers(inCountry = "FR", outCountry = "FR") {
