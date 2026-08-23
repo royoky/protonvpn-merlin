@@ -7,7 +7,7 @@ const ENV_FILE = ".env";
  * Since this script runs unattended once a day, the rotated token must be
  * written back to .env or every subsequent run fails with "Invalid refresh token".
  */
-export async function persistRefreshToken(refreshToken) {
+export async function persistRefreshToken(refreshToken: string): Promise<void> {
   const content = await readFile(ENV_FILE, "utf-8");
   const line = `REFRESH_TOKEN=${refreshToken}`;
   const updated = /^REFRESH_TOKEN\s*=.*$/m.test(content)

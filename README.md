@@ -9,12 +9,12 @@ and, since it defaults every prompt, works with the enter key alone.
 ## How it works
 
 1. Exchanges the long-lived Proton refresh token for a short-lived auth
-   token (`auth.js`). Proton rotates the refresh token on every use, so the
-   new one is written back to `.env` automatically (`env-store.js`) - this is
+   token (`auth.ts`). Proton rotates the refresh token on every use, so the
+   new one is written back to `.env` automatically (`env-store.ts`) - this is
    what keeps the daily run working unattended.
 2. Fetches the full ProtonVPN server list and filters it down to servers you
    can actually use: online, on the paid tier, with the streaming feature,
-   excluding Secure Core/Tor (`servers.js`).
+   excluding Secure Core/Tor (`servers.ts`).
 3. Prompts for country, protocol, and server, defaulting to FR / Wireguard /
    lowest-load server - so pressing enter three times connects you to the
    best available FR server over Wireguard.
@@ -24,9 +24,14 @@ and, since it defaults every prompt, works with the enter key alone.
 
 ## Requirements
 
-- Node.js 24+ (uses `--env-file` and native `fetch`)
+- Node.js 24+ (uses `--env-file`, native `fetch`, and runs the `.ts` files
+  directly via native type-stripping - no build step, no `ts-node`)
 - SSH access to the router (the `create-ssh-script-*.sh` scripts assume
   `ronan@192.168.50.1 -p 55555` - edit them if your router differs)
+
+Run `npm install` once to pull in `typescript`/`@types/node` as dev
+dependencies - only needed for `npm run typecheck` (`tsc --noEmit`), not for
+running the script itself.
 
 ## Setup
 
@@ -48,17 +53,18 @@ npm start
 Or directly:
 
 ```sh
-node --env-file=.env select-server.js
+node --env-file=.env select-server.ts
 ```
 
 ## Files
 
 | File | Purpose |
 |---|---|
-| `select-server.js` | Entry point / orchestration |
-| `auth.js` | Proton auth token refresh |
-| `servers.js` | Server list fetching, filtering, sorting |
-| `prompts.js` | CLI prompts |
-| `connect.js` | Runs the router SSH scripts |
-| `env-store.js` | Persists the rotated refresh token to `.env` |
+| `select-server.ts` | Entry point / orchestration |
+| `auth.ts` | Proton auth token refresh |
+| `servers.ts` | Server list fetching, filtering, sorting |
+| `prompts.ts` | CLI prompts |
+| `connect.ts` | Runs the router SSH scripts |
+| `env-store.ts` | Persists the rotated refresh token to `.env` |
+| `types.ts` | Shared interfaces (ProtonVPN API shapes, `SelectableServer`, `Protocol`) |
 | `create-ssh-script-ovpn.sh` / `create-ssh-script-wg.sh` | Router-side `nvram` reconfiguration over SSH |

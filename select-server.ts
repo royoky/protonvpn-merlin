@@ -1,36 +1,37 @@
-import { getAppVersion, refreshAuthToken } from "./auth.js";
-import { fetchLogicalServers, getAvailableCountries, getServersForCountry } from "./servers.js";
-import { persistRefreshToken } from "./env-store.js";
+import { getAppVersion, refreshAuthToken } from "./auth.ts";
+import { connect } from "./connect.ts";
+import { persistRefreshToken } from "./env-store.ts";
 import {
+  askClientNumber,
   askCountry,
-  askProtocol,
   askNetShield,
-  displayServers,
+  askProtocol,
   askServerChoice,
   closePrompts,
-} from "./prompts.js";
-import { connect } from "./connect.js";
+  displayServers,
+} from "./prompts.ts";
+import { fetchLogicalServers, getAvailableCountries, getServersForCountry } from "./servers.ts";
 
-function requireEnv(name) {
+function requireEnv(name: string): string {
   const value = process.env[name];
   if (!value) {
     throw new Error(
-      `Missing required environment variable: ${name}. See .env.example, then run with e.g. 'node --env-file=.env select-server.js'.`
+      `Missing required environment variable: ${name}. See .env.example, then run with e.g. 'node --env-file=.env select-server.ts'.`,
     );
   }
   return value;
 }
 
-async function main() {
+async function main(): Promise<void> {
   const uid = requireEnv("AUTH_PM_UID");
   const refreshToken = requireEnv("REFRESH_TOKEN");
 
   const appVersion = await getAppVersion();
-  const { authToken, refreshToken: rotatedRefreshToken, sessionId } = await refreshAuthToken(
-    appVersion,
-    uid,
-    refreshToken
-  );
+  const {
+    authToken,
+    refreshToken: rotatedRefreshToken,
+    sessionId,
+  } = await refreshAuthToken(appVersion, uid, refreshToken);
   await persistRefreshToken(rotatedRefreshToken);
   console.log("Authentication successful");
 
@@ -40,6 +41,7 @@ async function main() {
 
   const country = await askCountry(countries);
   const protocol = await askProtocol();
+  const clientNumber = await askClientNumber();
   const netShield = protocol === "openvpn" ? await askNetShield() : "0";
 
   const countryServers = getServersForCountry(servers, country);
@@ -52,13 +54,13 @@ async function main() {
   closePrompts();
 
   console.log(`Connecting to ${server.name} (${server.entryIp}) via ${protocol}...`);
-  const { stdout, stderr } = await connect(protocol, server, netShield);
+  const { stdout, stderr } = await connect(protocol, server, netShield, clientNumber);
   if (stdout) console.log(stdout);
   if (stderr) console.error(stderr);
 }
 
 main().catch((err) => {
-  console.error("Error:", err.message);
+  console.error("Error:", err instanceof Error ? err.message : err);
   closePrompts();
   process.exit(1);
 });

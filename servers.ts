@@ -1,3 +1,5 @@
+import type { LogicalServer, PhysicalServer, SelectableServer } from "./types.ts";
+
 const LOGICALS_URL = "https://account.protonvpn.com/api/vpn/logicals";
 
 const PAID_TIER = 2;
@@ -12,7 +14,7 @@ const ServerFeature = Object.freeze({
   IPV6: 1 << 4,
 });
 
-function isEligible(server) {
+function isEligible(server: LogicalServer): boolean {
   return (
     server.Status === 1 &&
     server.Tier === PAID_TIER &&
@@ -22,11 +24,16 @@ function isEligible(server) {
 }
 
 // Prefer an enabled physical server over always assuming index 0 is up.
-function pickPhysicalServer(server) {
+function pickPhysicalServer(server: LogicalServer): PhysicalServer {
   return server.Servers.find((physical) => physical.Status === 1) ?? server.Servers[0];
 }
 
-export async function fetchLogicalServers(appVersion, uid, authToken, sessionId) {
+export async function fetchLogicalServers(
+  appVersion: string,
+  uid: string,
+  authToken: string,
+  sessionId: string,
+): Promise<LogicalServer[]> {
   const res = await fetch(LOGICALS_URL, {
     headers: {
       "x-pm-appversion": appVersion,
@@ -40,21 +47,20 @@ export async function fetchLogicalServers(appVersion, uid, authToken, sessionId)
     throw new Error(`Failed to fetch servers: HTTP ${res.status} - ${await res.text()}`);
   }
 
-  const { LogicalServers } = await res.json();
+  const { LogicalServers } = (await res.json()) as {
+    LogicalServers: LogicalServer[];
+  };
   return LogicalServers;
 }
 
-export function getAvailableCountries(servers) {
+export function getAvailableCountries(servers: LogicalServer[]): string[] {
   const countries = new Set(servers.filter(isEligible).map((server) => server.EntryCountry));
   return [...countries].sort((a, b) => a.localeCompare(b));
 }
 
-export function getServersForCountry(servers, country) {
+export function getServersForCountry(servers: LogicalServer[], country: string): SelectableServer[] {
   return servers
-    .filter(
-      (server) =>
-        isEligible(server) && server.EntryCountry === country && server.ExitCountry === country
-    )
+    .filter((server) => isEligible(server) && server.EntryCountry === country && server.ExitCountry === country)
     .sort((a, b) => a.Load - b.Load)
     .map((server) => {
       const physical = pickPhysicalServer(server);
