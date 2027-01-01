@@ -10,7 +10,7 @@ import {
   closePrompts,
   displayServers,
 } from "./prompts.ts";
-import { fetchLogicalServers, getAvailableCountries, getServersForCountry } from "./servers.ts";
+import { fetchAvailableCountries, fetchLogicalServers, getServersForCountry } from "./servers.ts";
 
 function requireEnv(name: string): string {
   const value = process.env[name];
@@ -26,6 +26,14 @@ async function main(): Promise<void> {
   const uid = requireEnv("AUTH_PM_UID");
   const refreshToken = requireEnv("REFRESH_TOKEN");
 
+  const countries = await fetchAvailableCountries();
+  console.log("Available countries:", countries.join(", "));
+
+  const country = await askCountry(countries);
+  const protocol = await askProtocol();
+  const clientNumber = await askClientNumber();
+  const netShield = protocol === "openvpn" ? await askNetShield() : "0";
+
   const appVersion = await getAppVersion();
   const {
     authToken,
@@ -35,15 +43,9 @@ async function main(): Promise<void> {
   await persistRefreshToken(rotatedRefreshToken);
   console.log("Authentication successful");
 
-  const servers = await fetchLogicalServers(appVersion, uid, authToken, sessionId);
-  const countries = getAvailableCountries(servers);
-  console.log("Available countries:", countries.join(", "));
-
-  const country = await askCountry(countries);
-  const protocol = await askProtocol();
-  const clientNumber = await askClientNumber();
-  const netShield = protocol === "openvpn" ? await askNetShield() : "0";
-
+  /* const authToken = requireEnv("AUTH_TOKEN");
+  const sessionId = requireEnv("SESSION_ID"); */
+  const servers = await fetchLogicalServers(appVersion, uid, authToken, sessionId, country);
   const countryServers = getServersForCountry(servers, country);
   if (countryServers.length === 0) {
     throw new Error(`No servers available for ${country}`);

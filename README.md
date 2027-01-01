@@ -12,12 +12,16 @@ and, since it defaults every prompt, works with the enter key alone.
    token (`auth.ts`). Proton rotates the refresh token on every use, so the
    new one is written back to `.env` automatically (`env-store.ts`) - this is
    what keeps the daily run working unattended.
-2. Fetches the full ProtonVPN server list and filters it down to servers you
-   can actually use: online, on the paid tier, with the streaming feature,
-   excluding Secure Core/Tor (`servers.ts`).
+2. Lists the countries available on the paid tier from the unauthenticated
+   `/vpn/countries` endpoint, then fetches only the servers of the chosen
+   country (`EntryCountry`/`ExitCountry` query params, about 17 KB instead of
+   about 1.8 MB) and filters them down to servers you can actually use:
+   online, on the paid tier, with the streaming feature, excluding Secure
+   Core/Tor (`servers.ts`).
 3. Prompts for country, protocol, and server, defaulting to FR / Wireguard /
    lowest-load server - so pressing enter three times connects you to the
-   best available FR server over Wireguard.
+   best available FR server over Wireguard. Authentication only happens after
+   the prompts, so cancelling early does not rotate the refresh token.
 4. Hands the choice off to `create-ssh-script-ovpn.sh` or
    `create-ssh-script-wg.sh`, which SSH into the router and reconfigure the
    VPN client via `nvram`.

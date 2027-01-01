@@ -38,6 +38,12 @@ export interface LogicalServer {
   Load: number;
 }
 
+// Entry of the ProtonVPN /vpn/countries API response, keyed by tier.
+export interface CountriesByTier {
+  MaxTier: number;
+  CountryCodes: string[];
+}
+
 // Our own simplified shape, derived from a LogicalServer, used for display/connection.
 export interface SelectableServer {
   city: string | null;
